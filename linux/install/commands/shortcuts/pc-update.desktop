@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PC Update
+Comment=Update system packages
+Exec=pc-update
+Terminal=true
+Icon=preferences-system-linux
+Categories=System;Settings;PackageManager;

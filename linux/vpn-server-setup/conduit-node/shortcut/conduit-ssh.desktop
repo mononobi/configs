@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=SSH Conduit
+Comment=Connect to remote conduit
+Exec=ssh NAME
+Terminal=true
+Icon=remote-desktop
+Categories=Network;System;Utility;
