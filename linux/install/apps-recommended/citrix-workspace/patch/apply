@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Description: Wrap Citrix Workspace wfica binary to force EGL_PLATFORM=x11 on Wayland
+# Note: Idempotent and safe to run multiple times.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/../../../utils.sh"
+
+WFICA_PATH="/opt/Citrix/ICAClient/wfica"
+WFICA_BIN="/opt/Citrix/ICAClient/wfica.bin"
+MARKER="# citrix-workspace-egl-x11-patch"
+
+if [[ ! -e "$WFICA_PATH" && ! -e "$WFICA_BIN" ]]; then
+    echo "[-] Error: Citrix Workspace binary not found at $WFICA_PATH." >&2
+    exit 1
+fi
+
+if [[ -f "$WFICA_PATH" ]] && grep -qF "$MARKER" "$WFICA_PATH" 2>/dev/null; then
+    if [[ -f "$WFICA_BIN" ]]; then
+        echo "[i] Citrix Workspace EGL_PLATFORM=x11 patch is already applied, skipping..."
+        exit 0
+    fi
+    echo "[-] Error: Wrapper exists at $WFICA_PATH but $WFICA_BIN is missing." >&2
+    exit 1
+fi
+
+echo "[+] Applying Citrix Workspace EGL_PLATFORM=x11 patch..."
+sudo mv -f "$WFICA_PATH" "$WFICA_BIN"
+sudo tee "$WFICA_PATH" >/dev/null <<EOF
+#!/usr/bin/env bash
+$MARKER
+export EGL_PLATFORM=x11
+exec "$WFICA_BIN" "\$@"
+EOF
+sudo chmod +x "$WFICA_PATH"
+echo "[✓] Citrix Workspace EGL_PLATFORM=x11 patch applied."

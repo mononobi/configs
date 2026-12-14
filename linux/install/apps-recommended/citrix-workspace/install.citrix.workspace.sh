@@ -84,7 +84,12 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-is_installed "icaclient" --name "Citrix Workspace" && exit 0
+chmod +x "${SCRIPT_DIR}/patch/apply" "${SCRIPT_DIR}/patch/remove"
+
+if is_installed "icaclient" --name "Citrix Workspace"; then
+    "${SCRIPT_DIR}/patch/apply"
+    exit 0
+fi
 
 echo "================================================================================"
 echo " Starting Citrix Workspace App Installation"
@@ -363,6 +368,11 @@ if is_installed --check "icaclient"; then
         echo "[+] Cleaning up downloaded installer package: $DOWNLOADED_FILE..."
         rm -f "$DOWNLOADED_FILE"
     fi
+fi
+
+# 9. Apply Wayland EGL_PLATFORM=x11 compatibility patch
+if is_installed --check "icaclient"; then
+    "${SCRIPT_DIR}/patch/apply"
 fi
 
 echo "================================================================================"

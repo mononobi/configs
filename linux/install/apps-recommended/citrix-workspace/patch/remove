@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Description: Remove Citrix Workspace EGL_PLATFORM=x11 wfica wrapper and restore original binary
+# Note: Idempotent and safe to run multiple times.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/../../../utils.sh"
+
+WFICA_PATH="/opt/Citrix/ICAClient/wfica"
+WFICA_BIN="/opt/Citrix/ICAClient/wfica.bin"
+MARKER="# citrix-workspace-egl-x11-patch"
+
+if [[ ! -e "$WFICA_BIN" ]]; then
+    echo "[i] Citrix Workspace EGL_PLATFORM=x11 patch is not applied, skipping..."
+    exit 0
+fi
+
+if [[ -f "$WFICA_PATH" ]] && grep -qF "$MARKER" "$WFICA_PATH" 2>/dev/null; then
+    echo "[+] Removing Citrix Workspace EGL_PLATFORM=x11 patch..."
+    sudo mv -f "$WFICA_BIN" "$WFICA_PATH"
+    sudo chmod +x "$WFICA_PATH"
+    echo "[✓] Citrix Workspace EGL_PLATFORM=x11 patch removed and original binary restored."
+else
+    echo "[i] Original wfica binary already in place; removing stale wfica.bin..."
+    sudo rm -f "$WFICA_BIN"
+fi
