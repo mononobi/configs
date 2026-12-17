@@ -83,10 +83,26 @@ echo "[+] Starting installation/setup for Fritz!Box NAS mount..."
 # Ensure Rclone is installed
 require_app rclone
 
-# Check if already configured and active
+SERVICE_SRC="$SCRIPT_DIR/files/rclone-fritzbox.service"
+SERVICE_DEST="$HOME/.config/systemd/user/rclone-fritzbox.service"
+
+# Preserve previously configured share if --share was not passed on re-run
+if [[ -z "$SHARE_NAME" && -f "$SERVICE_DEST" ]]; then
+    SHARE_NAME="$(sed -n 's|.*ExecStart=.*fritzbox:\([^ ]*\).*|\1|p' "$SERVICE_DEST" | head -n 1 || true)"
+fi
+
+rendered_service="$(mktemp)"
+trap 'rm -f "$rendered_service"' EXIT
+if [[ -n "$SHARE_NAME" ]]; then
+    sed "s|fritzbox:|fritzbox:${SHARE_NAME}|g" "$SERVICE_SRC" > "$rendered_service"
+else
+    cp "$SERVICE_SRC" "$rendered_service"
+fi
+
+# Check if already configured, active, and up-to-date
 if [[ "$FORCE" != "true" ]]; then
-    if rclone listremotes 2>/dev/null | grep -q '^fritzbox:$' && systemctl --user is-active --quiet rclone-fritzbox.service 2>/dev/null; then
-        echo "[i] Fritz!Box remote 'fritzbox:' is already configured and rclone-fritzbox.service is active, skipping..."
+    if rclone listremotes 2>/dev/null | grep -q '^fritzbox:$' && systemctl --user is-active --quiet rclone-fritzbox.service 2>/dev/null && cmp -s "$rendered_service" "$SERVICE_DEST"; then
+        echo "[i] Fritz!Box remote 'fritzbox:' is already configured and rclone-fritzbox.service is active and up-to-date, skipping..."
         exit 0
     fi
 fi
@@ -136,18 +152,12 @@ mkdir -p "$HOME/Fritzbox-Storage"
 # Copy systemd service file and enable/start it
 mkdir -p "$HOME/.config/systemd/user"
 
-SERVICE_DEST="$HOME/.config/systemd/user/rclone-fritzbox.service"
 echo "[+] Installing and starting rclone-fritzbox.service..."
-
-if [[ -n "$SHARE_NAME" ]]; then
-    # Custom share specified
-    sed "s|fritzbox:|fritzbox:${SHARE_NAME}|g" "$SCRIPT_DIR/files/rclone-fritzbox.service" > "$SERVICE_DEST"
-else
-    cp "$SCRIPT_DIR/files/rclone-fritzbox.service" "$SERVICE_DEST"
-fi
+cp "$rendered_service" "$SERVICE_DEST"
 
 systemctl --user daemon-reload
-systemctl --user enable --now rclone-fritzbox.service
+systemctl --user enable rclone-fritzbox.service
+systemctl --user restart rclone-fritzbox.service
 echo "[✓] rclone-fritzbox.service is enabled and started."
 
 echo "[✓] Fritz!Box NAS mount setup completed successfully!"

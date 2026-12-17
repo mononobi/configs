@@ -76,3 +76,11 @@ Restart or stop the mount:
 systemctl --user restart rclone-fritzbox.service
 systemctl --user stop rclone-fritzbox.service
 ```
+
+## Away-from-Home & Retry Behavior
+
+The service checks Fritz!Box reachability via `ExecStartPre` before mounting FUSE and uses
+short connection/IO timeouts (`--contimeout 5s`, `--timeout 10s`, `--low-level-retries 2`) so
+file managers do not freeze when you are outside your home network. If unreachable, `systemd`
+retries with exponential backoff (`10s` up to `5m`) without creating a stalled mount, and
+automatically mounts once you are back on the LAN.

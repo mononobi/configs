@@ -5,15 +5,22 @@ After=network-online.target
 
 [Service]
 Type=notify
+ExecStartPre=/usr/bin/rclone lsd gdrive: --max-depth 1 --contimeout 5s --timeout 10s --retries 1 --low-level-retries 1
 ExecStart=/usr/bin/rclone mount gdrive: %h/Google-Drive \
   --vfs-cache-mode full \
   --vfs-cache-max-age 24h \
   --vfs-read-ahead 128M \
   --dir-cache-time 1h \
+  --contimeout 5s \
+  --timeout 15s \
+  --retries 2 \
+  --low-level-retries 2 \
   --log-level INFO
-ExecStop=/bin/fusermount -u %h/Google-Drive
+ExecStop=/usr/bin/fusermount3 -uz %h/Google-Drive
 Restart=on-failure
-RestartSec=10
+RestartSec=10s
+RestartSteps=5
+RestartMaxDelaySec=5min
 
 [Install]
 WantedBy=default.target

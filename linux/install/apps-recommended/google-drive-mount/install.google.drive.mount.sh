@@ -58,18 +58,23 @@ has_valid_gdrive_remote() {
         rclone config show gdrive 2>/dev/null | grep -q '^token = .'
 }
 
-# Check if already configured and active
+SERVICE_SRC="$SCRIPT_DIR/files/rclone-gdrive.service"
+SERVICE_DEST="$HOME/.config/systemd/user/rclone-gdrive.service"
+
+# Check if already configured, active, and up-to-date
 if [[ "$FORCE" != "true" ]]; then
-    if has_valid_gdrive_remote && systemctl --user is-active --quiet rclone-gdrive.service 2>/dev/null; then
-        echo "[i] Google Drive remote 'gdrive:' is already configured and rclone-gdrive.service is active, skipping..."
+    if has_valid_gdrive_remote && systemctl --user is-active --quiet rclone-gdrive.service 2>/dev/null && cmp -s "$SERVICE_SRC" "$SERVICE_DEST"; then
+        echo "[i] Google Drive remote 'gdrive:' is already configured and rclone-gdrive.service is active and up-to-date, skipping..."
         exit 0
     fi
 fi
 
 # Configure Google Drive remote
+remote_updated=false
 if has_valid_gdrive_remote && [[ "$FORCE" != "true" ]]; then
     echo "[i] Rclone remote 'gdrive:' is already configured."
 else
+    remote_updated=true
     echo ""
     echo "[+] Configuring 'gdrive' remote..."
     echo "[i] Prerequisites (from install.google.drive.mount.md Step 1):"
@@ -128,16 +133,18 @@ else
     echo "[✓] Google Drive remote 'gdrive:' configured successfully!"
 fi
 
-# Verify Google Drive connection before installing service
-echo "[+] Verifying Google Drive access..."
-if ! rclone lsd gdrive: >/dev/null 2>&1; then
-    echo "[!] Error: Unable to access Google Drive with remote 'gdrive:'." >&2
-    rclone lsd gdrive: 2>&1 | head -n 20 >&2 || true
-    echo "" >&2
-    echo "[!] If the Google Drive API is disabled, please visit:" >&2
-    echo "    https://console.developers.google.com/apis/api/drive.googleapis.com/overview" >&2
-    echo "    Enable the Google Drive API in your project, wait a minute, and re-run this script." >&2
-    exit 1
+# Verify Google Drive connection when newly configured or forced
+if [[ "$remote_updated" == "true" ]]; then
+    echo "[+] Verifying Google Drive access..."
+    if ! rclone lsd gdrive: >/dev/null 2>&1; then
+        echo "[!] Error: Unable to access Google Drive with remote 'gdrive:'." >&2
+        rclone lsd gdrive: 2>&1 | head -n 20 >&2 || true
+        echo "" >&2
+        echo "[!] If the Google Drive API is disabled, please visit:" >&2
+        echo "    https://console.developers.google.com/apis/api/drive.googleapis.com/overview" >&2
+        echo "    Enable the Google Drive API in your project, wait a minute, and re-run this script." >&2
+        exit 1
+    fi
 fi
 
 # Create mount directory
@@ -147,9 +154,9 @@ mkdir -p "$HOME/Google-Drive"
 # Copy systemd service file and enable/start it
 mkdir -p "$HOME/.config/systemd/user"
 
-if [[ -f "$SCRIPT_DIR/files/rclone-gdrive.service" ]]; then
+if [[ -f "$SERVICE_SRC" ]]; then
     echo "[+] Installing and starting rclone-gdrive.service..."
-    cp "$SCRIPT_DIR/files/rclone-gdrive.service" "$HOME/.config/systemd/user/rclone-gdrive.service"
+    cp "$SERVICE_SRC" "$SERVICE_DEST"
     systemctl --user daemon-reload
     systemctl --user enable rclone-gdrive.service
     systemctl --user restart rclone-gdrive.service

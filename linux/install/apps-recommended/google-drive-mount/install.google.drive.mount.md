@@ -101,3 +101,10 @@ View live logs:
 ```bash
 journalctl --user -u rclone-gdrive.service -f
 ```
+
+## Offline & Retry Behavior
+
+The service checks Google Drive reachability via `ExecStartPre` before mounting FUSE and uses
+short connection/IO timeouts (`--contimeout 5s`, `--timeout 15s`, `--low-level-retries 2`) so
+file managers do not freeze when offline. If unreachable, `systemd` retries with exponential
+backoff (`10s` up to `5m`) without creating a stalled mount.
