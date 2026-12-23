@@ -160,7 +160,53 @@ http://<SERVER_LAN_IP>:32400/web
 
 ---
 
-## 5. Maintenance & Operations
+## 5. Smart TV & Mobile Client Connections (FRITZ!Box DNS Rebind Protection)
+
+### Automatic Discovery (No Manual IP Needed)
+
+Neither the **Android** app nor **Smart TV** apps (such as **Samsung Tizen**) require entering
+a manual server IP address or port.
+
+When both the Plex server and client apps are signed into the same `plex.tv` account, Plex
+automatically publishes your server's local LAN address as an HTTPS hostname
+(`https://<lan-ip-with-dashes>.<server-uuid>.plex.direct:32400`). Client apps fetch this URI
+from `plex.tv` and connect directly over your LAN with TLS encryption.
+
+> [!NOTE]
+>
+> **Why Android may work while a Smart TV fails on the same LAN:** Android phones often use
+> Private DNS (DNS-over-TLS) or public DNS fallbacks, which resolve `*.plex.direct` normally.
+> Smart TVs typically use your router's DNS directly—if your router blocks `*.plex.direct` via
+> DNS Rebind Protection, the TV cannot resolve the server's LAN address and will fail to
+> connect. Entering a raw IP manually in the TV app also fails by default because TLS
+> certificates are issued for `*.plex.direct` rather than raw IP addresses, and modern TV apps
+> block plain HTTP unless "Allow Insecure Connections" is enabled.
+
+### FRITZ!Box Configuration (FRITZ!OS 8.x)
+
+FRITZ!Box routers enable **DNS Rebind Protection** by default, which drops DNS responses that
+resolve a public domain (`*.plex.direct`) to a private LAN IP (`192.168.178.x`). Add
+`plex.direct` as an exception:
+
+1. Open the FRITZ!Box web interface (`http://192.168.178.1` or `http://fritz.box`).
+2. Go to **Home Network → Network** and open the **Network Settings** tab.
+3. Scroll to **Advanced Network Settings** and click **Change Advanced Network Settings**.
+4. Open the **DNS Filter** tab.
+5. Under **DNS Rebind Protection**, click **Add Exception**.
+6. Enter `plex.direct` and click **Apply**.
+7. Restart the Plex app on your TV—it will automatically discover and connect to the server
+   over LAN via HTTPS.
+
+> [!TIP]
+>
+> **Docker Host Mode Cleanup:** Because `network_mode: host` exposes all host interfaces
+> (including Docker bridge networks) to Plex, you can optionally set **Settings → Network →
+> Preferred network interface** in Plex Web to your primary LAN interface (e.g., `eno1`) so
+> Plex only advertises your real LAN IP to `plex.tv`.
+
+---
+
+## 6. Maintenance & Operations
 
 All lifecycle operations are managed using standard Docker Compose commands:
 
