@@ -15,7 +15,7 @@ my_berlin_datetime = datetime(year=2020, month=2, day=3, hour=14, minute=20, sec
 my_berlin_datetime_with_timezone = berlin_timezone.localize(my_berlin_datetime)
 
 # converting a datetime with timezone to another timezone.
-# it wil give you the same moment but in tehran timezone.
+# it wil give you the same moment but in Tehran timezone.
 my_tehran_datetime_with_timezone = tehran_timezone.normalize(my_berlin_datetime_with_timezone)
 
 # you can also use this approach to convert a datetime with timezone to a different timezone.
