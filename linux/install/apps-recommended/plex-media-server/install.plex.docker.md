@@ -7,7 +7,7 @@ mapping.
 > [!NOTE]
 >
 > Tailored for the **AMD Ryzen 7 7700** processor (RDNA 2 / VCN 3.0 iGPU) with 32 GB RAM,
-> leveraging host network mode and native Linux shared memory (`/dev/shm`).
+> leveraging host network mode and Docker `tmpfs` RAM transcoding.
 
 ---
 
@@ -36,31 +36,29 @@ require_app "plex-media-server"
 All media paths match the host 1:1, allowing existing Plex SQLite databases and library indices
 to resolve instantly without broken links.
 
-| Host Path                 | Container Path           | Mode | Purpose                               |
-| :------------------------ | :----------------------- | :--- | :------------------------------------ |
-| `~/.plex/plexmediaserver` | `/config`                | `rw` | Persistent metadata & DB              |
-| `/dev/shm/plex`           | `/dev/shm/plex`          | `rw` | 16 GB RAM transcode buffer            |
-| `/dev/shm/plex`           | `/transcode`             | `rw` | Conventional transcode alias (in RAM) |
-| `~/.plex/tmp`             | `~/.plex/tmp`            | `rw` | Downloads & temp directory            |
-| `/mnt/movies-1/Movies-1`  | `/mnt/movies-1/Movies-1` | `ro` | Media library 1                       |
-| `/mnt/movies-2/Movies-2`  | `/mnt/movies-2/Movies-2` | `ro` | Media library 2                       |
-| `/mnt/movies-3/Movies-3`  | `/mnt/movies-3/Movies-3` | `ro` | Media library 3                       |
-| `/mnt/movies-4/Movies-4`  | `/mnt/movies-4/Movies-4` | `ro` | Media library 4                       |
-| `/mnt/movies-5/Movies-5`  | `/mnt/movies-5/Movies-5` | `ro` | Media library 5                       |
-| `/mnt/movies-6/Movies-6`  | `/mnt/movies-6/Movies-6` | `ro` | Media library 6                       |
-| `/mnt/movies-7/Movies-7`  | `/mnt/movies-7/Movies-7` | `ro` | Media library 7                       |
-| `/mnt/movies-7/TV-Shows`  | `/mnt/movies-7/TV-Shows` | `ro` | TV shows library                      |
+| Host Path                 | Container Path           | Mode    | Purpose                               |
+| :------------------------ | :----------------------- | :------ | :------------------------------------ |
+| `~/.plex/plexmediaserver` | `/config`                | `rw`    | Persistent metadata & DB              |
+| _(Docker `tmpfs`)_        | `/dev/shm/plex`          | `tmpfs` | 16 GB RAM transcode buffer (`1777`)   |
+| _(Docker `tmpfs`)_        | `/transcode`             | `tmpfs` | Conventional transcode alias (in RAM) |
+| `~/.plex/tmp`             | `~/.plex/tmp`            | `rw`    | Downloads & temp directory            |
+| `/mnt/movies-1/Movies-1`  | `/mnt/movies-1/Movies-1` | `ro`    | Media library 1                       |
+| `/mnt/movies-2/Movies-2`  | `/mnt/movies-2/Movies-2` | `ro`    | Media library 2                       |
+| `/mnt/movies-3/Movies-3`  | `/mnt/movies-3/Movies-3` | `ro`    | Media library 3                       |
+| `/mnt/movies-4/Movies-4`  | `/mnt/movies-4/Movies-4` | `ro`    | Media library 4                       |
+| `/mnt/movies-5/Movies-5`  | `/mnt/movies-5/Movies-5` | `ro`    | Media library 5                       |
+| `/mnt/movies-6/Movies-6`  | `/mnt/movies-6/Movies-6` | `ro`    | Media library 6                       |
+| `/mnt/movies-7/Movies-7`  | `/mnt/movies-7/Movies-7` | `ro`    | Media library 7                       |
+| `/mnt/movies-7/TV-Shows`  | `/mnt/movies-7/TV-Shows` | `ro`    | TV shows library                      |
 
 > [!TIP]
 >
-> Both `/dev/shm/plex` and `~/.plex/tmp` match the host filesystem identically. The installer
+> Both `/dev/shm/plex` and `/transcode` are mounted as Docker-managed `tmpfs` volumes
+> (`size=16g,mode=1777`) in physical host RAM, so permissions remain writable across host
+> reboots without requiring host-side `/dev/shm/plex` setup. RAM is allocated on demand up to
+> the 16 GB cap and automatically freed when the container stops or restarts. The installer
 > automatically resolves the executing username, UID, and GID at runtime, populating the
 > compose file so that files are owned by your active user.
-
-> [!NOTE]
->
-> `shm_size: 16g` is explicitly set in `docker-compose.yml` to remove Docker's default 64 MB
-> container shared memory limit, giving Plex access to the full 16 GB host RAM pool.
 
 > [!NOTE]
 >

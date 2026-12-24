@@ -4,7 +4,6 @@ services:
     container_name: plex-media-server
     restart: unless-stopped
     network_mode: host
-    shm_size: 16g
 
     environment:
       - TZ=Europe/Berlin
@@ -20,18 +19,19 @@ services:
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
 
+    # RAM Transcoder (Docker-managed tmpfs in host RAM; survives reboots with 1777 permissions)
+    tmpfs:
+      - /dev/shm/plex:rw,size=16g,mode=1777
+      - /transcode:rw,size=16g,mode=1777
+
     volumes:
       # 1. Host Metadata Store (preserves all settings, databases, and library info)
       - ${USER_HOME}/.plex/plexmediaserver:/config
 
-      # 2. RAM Transcoder (1:1 mirror of host /dev/shm/plex & /transcode alias)
-      - /dev/shm/plex:/dev/shm/plex
-      - /dev/shm/plex:/transcode
-
-      # 3. Host Temp & Downloads Directory (for offline sync & downloads)
+      # 2. Host Temp & Downloads Directory (for offline sync & downloads)
       - ${USER_HOME}/.plex/tmp:${USER_HOME}/.plex/tmp
 
-      # 4. Media Libraries (1:1 mirror of host filesystem paths)
+      # 3. Media Libraries (1:1 mirror of host filesystem paths)
       - /mnt/movies-1/Movies-1:/mnt/movies-1/Movies-1:ro
       - /mnt/movies-2/Movies-2:/mnt/movies-2/Movies-2:ro
       - /mnt/movies-3/Movies-3:/mnt/movies-3/Movies-3:ro

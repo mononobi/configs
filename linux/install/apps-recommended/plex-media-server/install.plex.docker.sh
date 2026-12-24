@@ -19,7 +19,7 @@ Description:
   Sets up and launches Plex Media Server via official Docker container with:
   - Dynamic user resolution (username, UID, GID, home directory)
   - AMD / Intel GPU hardware decoding & transcoding (/dev/dri)
-  - Transcoding in shared RAM (/dev/shm/plex)
+  - Transcoding in RAM via Docker tmpfs (/dev/shm/plex & /transcode)
   - LAN network discovery (host network mode)
   - 1:1 preserved host media paths (/mnt/movies-* and /mnt/movies-7/TV-Shows)
   - Persistent metadata in ~/.plex/plexmediaserver
@@ -86,21 +86,18 @@ USER_HOME="${HOME:-/home/${CURRENT_USER}}"
 PLEX_BASE_DIR="${USER_HOME}/.plex"
 PLEX_DATA_DIR="${PLEX_BASE_DIR}/plexmediaserver"
 PLEX_TEMP_DIR="${PLEX_BASE_DIR}/tmp"
-PLEX_TRANSCODE_DIR="/dev/shm/plex"
 COMPOSE_SRC="${SCRIPT_DIR}/docker-compose.yml"
 COMPOSE_DEST="${PLEX_BASE_DIR}/docker-compose.yml"
 
 # Ensure core dependencies are installed
 require_app docker ufw
 
-echo "[+] Preparing host metadata, downloads temp, and RAM transcode directories..."
+echo "[+] Preparing host metadata and downloads temp directories..."
 mkdir -p "${PLEX_DATA_DIR}"
 mkdir -p "${PLEX_TEMP_DIR}/downloads"
-mkdir -p "${PLEX_TRANSCODE_DIR}"
 
 sudo chown -R "${CURRENT_UID}:${CURRENT_GID}" "${PLEX_BASE_DIR}"
 chmod -R 775 "${PLEX_BASE_DIR}"
-chmod 1777 "${PLEX_TRANSCODE_DIR}"
 
 # Verify media directories exist on host
 media_paths=(
